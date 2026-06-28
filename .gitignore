@@ -1,0 +1,5 @@
+.env
+temp_audio/
+logs/
+__pycache__/
+*.log
