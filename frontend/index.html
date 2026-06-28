@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgriPredit - Precision Agriculture Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-text" id="loadingText">Loading...</div>
+</div>
+
+<!-- Alert Drawer -->
+<div class="alert-drawer" id="alertDrawer">
+  <div class="drawer-header">
+    <div class="drawer-title"> Live Alerts</div>
+    <div style="display:flex;gap:var(--space-sm);">
+      <button class="drawer-refresh" id="alertRefreshBtn" onclick="refreshAlerts()" title="Sync Alerts">↻</button>
+      <button class="drawer-close" onclick="closeAlertDrawer()">✕</button>
+    </div>
+  </div>
+  <div class="drawer-body" id="drawerAlerts">
+    <div class="empty-state"><div class="empty-state-icon"></div><div class="empty-state-text">No alerts yet</div><div class="empty-state-subtext">Alerts load when district is selected</div></div>
+  </div>
+</div>
+
+<!-- App Container -->
+<div class="app-container">
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-content">
+      <a class="header-brand" onclick="navigateTo('landing')">
+        <div class="brand-text">
+          <div class="brand-title">AgriPredit</div>
+          <div class="brand-subtitle">Expert Agricultural Intelligence</div>
+        </div>
+      </a>
+      <nav class="header-nav">
+        <button class="nav-link" onclick="navigateTo('landing')">Home</button>
+        <button class="nav-link" onclick="navigateTo('dashboard')">Dashboard</button>
+        <button class="nav-link" onclick="navigateTo('cropRec')" style="color:var(--green-700); font-weight:600;">Crop Rec</button>
+        <button class="nav-link" onclick="navigateTo('fertRec')" style="color:var(--blue-600); font-weight:600;">Fert Rec</button>
+        <button class="nav-link" onclick="navigateTo('yield')"> Yield</button>
+        <button class="nav-link" onclick="navigateTo('soil')"> Soil</button>
+        <button class="nav-link" onclick="navigateTo('market')">Market</button>
+        <button class="nav-link" onclick="navigateTo('analytics')">Analytics</button>
+        <button class="nav-link" onclick="navigateTo('detect')" style="color:var(--green-700);font-weight:600;"> Disease AI</button>
+      </nav>
+        <div class="header-actions">
+          <div class="live-clock" id="liveClock">--:--:-- IST</div>
+        <button class="alert-bell" id="alertBellBtn" onclick="toggleAlertDrawer()" title="View Alerts">
+          🔔
+          <span class="alert-badge" id="alertBadge" style="display:none">0</span>
+        </button>
+        <div class="connection-status" id="connectionStatus" onclick="checkConnection()" style="cursor:pointer; display:flex; align-items:center; gap:8px;">
+          <div class="status-dot disconnected" id="statusDot"></div>
+          <span id="statusText">System Offline</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+
+    <!-- PAGE 1: LANDING -->
+    <div class="page-container active" id="landing">
+      <section class="hero">
+        <div class="hero-content">
+          <div class="hero-badge"><span>Real-time Expert Agricultural Intelligence</span></div>
+          <h1 class="hero-title">Transform Farming with Data-Driven Decisions</h1>
+          <div class="hero-actions">
+            <button class="btn btn-primary" style="padding:14px 32px;font-size:15px;" onclick="navigateTo('dashboard')"> Launch Dashboard</button>
+            <button class="btn btn-secondary" style="padding:14px 32px;font-size:15px;" onclick="navigateTo('market')"> Market Intelligence</button>
+          </div>
+          <div class="hero-features">
+            <div class="feature-card">
+              <div class="feature-title">Real-time Weather</div>
+              <div class="feature-desc">Live weather, 5-day forecast, temperature, humidity, rainfall  from OpenWeatherMap API.</div>
+            </div>
+            <div class="feature-card">
+              <div class="feature-title">Live Mandi Prices</div>
+              <div class="feature-desc">Current daily prices from Punjab Mandis via data.gov.in. Commodity availability & price trends.</div>
+            </div>
+            <div class="feature-card">
+              <div class="feature-title">Expert Strategy</div>
+              <div class="feature-desc">Professional crop management plans powered by Expert Intelligence + regional rulebooks.</div>
+            </div>
+            <div class="feature-card">
+              <div class="feature-title">CNN Disease AI</div>
+              <div class="feature-desc">High-precision MobileNetV2 architecture trained on 38 specialized crop-disease variations.</div>
+            </div>
+            <div class="feature-card">
+              <div class="feature-title">Analytics Dashboard</div>
+              <div class="feature-desc">Interactive animated charts for weather trends, soil health, price analysis and yield forecasting.</div>
+            </div>
+            <div class="feature-card">
+              <div class="feature-title">Smart Alerts</div>
+              <div class="feature-desc">Weather alerts, price spike notifications, irrigation reminders, disease risk warnings  all live.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!--  PAGE 2: DASHBOARD  -->
+    <div class="page-container" id="dashboard">
+      <div class="page-layout">
+
+        <!-- Dashboard Sidebar -->
+        <aside class="page-sidebar" id="dashboardSidebar">
+          <div class="district-selector">
+            <label class="input-label"> District</label>
+            <select class="select-input" id="districtSelect" onchange="onDistrictChange()">
+              <option value="">Choose a district...</option>
+              <option value="Amritsar"  data-lat="31.634"  data-lon="74.8723">Amritsar</option>
+              <option value="Ludhiana"  data-lat="30.901"  data-lon="75.8573">Ludhiana</option>
+              <option value="Jalandhar" data-lat="31.326"  data-lon="75.5762">Jalandhar</option>
+              <option value="Patiala"   data-lat="30.340"  data-lon="76.3869">Patiala</option>
+              <option value="Bathinda"  data-lat="30.211"  data-lon="74.9455">Bathinda</option>
+              <option value="Ferozepur" data-lat="30.924"  data-lon="74.6100">Ferozepur</option>
+              <option value="Mohali"    data-lat="30.705"  data-lon="76.7179">Mohali</option>
+              <option value="Gurdaspur" data-lat="32.040"  data-lon="75.4068">Gurdaspur</option>
+            </select>
+            <div class="district-info" id="districtInfo">No district selected</div>
+          </div>
+
+          <div class="sidebar-nav-section">
+            <div class="sidebar-nav-label">Modules</div>
+            <button class="sidebar-nav-item active" onclick="scrollToSection('kpi-section')" id="navKpi">
+              <span class="nav-icon"></span>Live Overview
+            </button>
+            <button class="sidebar-nav-item" onclick="scrollToSection('weather-section')" id="navWeather">
+              <span class="nav-icon"></span>Weather
+            </button>
+            <button class="sidebar-nav-item" onclick="scrollToSection('soil-section')" id="navSoil">
+              <span class="nav-icon"></span>Soil Analysis
+            </button>
+            <button class="sidebar-nav-item" onclick="scrollToSection('forecast-section')" id="navForecast">
+              <span class="nav-icon"></span>5-Day Forecast
+            </button>
+            <button class="sidebar-nav-item" onclick="scrollToSection('market-section')" id="navMarket">
+              <span class="nav-icon"></span>Market Prices
+            </button>
+          </div>
+
+          <div class="sidebar-divider"></div>
+          <div class="sidebar-nav-label">Quick Stats</div>
+          <div class="kpi-mini"><span class="kpi-mini-label">Temperature</span><span class="kpi-mini-value" id="sidebarTemp">--</span></div>
+          <div class="kpi-mini"><span class="kpi-mini-label">Soil Health</span><span class="kpi-mini-value" id="sidebarSoil">--</span></div>
+
+          <div class="kpi-mini"><span class="kpi-mini-label">Humidity</span><span class="kpi-mini-value" id="sidebarHumidity">--</span></div>
+          <div class="kpi-mini"><span class="kpi-mini-label">Rainfall</span><span class="kpi-mini-value" id="sidebarRainfall">--</span></div>
+
+          <div class="sidebar-divider"></div>
+          <div class="sidebar-nav-label">API Status</div>
+          <div class="kpi-mini"><span class="kpi-mini-label">Weather</span><span class="kpi-mini-value" id="statusWeather"></span></div>
+          <div class="kpi-mini"><span class="kpi-mini-label">Soil</span><span class="kpi-mini-value" id="statusSoil"></span></div>
+          <div class="kpi-mini"><span class="kpi-mini-label">Prediction</span><span class="kpi-mini-value" id="statusPrediction"></span></div>
+          <div class="kpi-mini"><span class="kpi-mini-label">Mandi</span><span class="kpi-mini-value" id="statusMandi"></span></div>
+        </aside>
+
+        <!-- Dashboard Main -->
+        <div class="page-content" id="dashboardContent">
+
+          <!-- Section Header with timestamp -->
+          <div class="section-header" id="kpi-section" style="padding-top:4px;">
+            <div>
+              <div class="section-title">Live Overview</div>
+              <div class="section-subtitle" id="dashTimestamp">Select a district to start loading data</div>
+            </div>
+            <button class="btn btn-primary btn-sm" id="refreshBtn" onclick="refreshDashboard()" style="display:none"> Refresh</button>
+          </div>
+
+          <!-- KPI Grid -->
+          <div class="kpi-grid">
+
+            <div class="kpi-card">
+              <div class="kpi-header"><div class="kpi-label">Temperature</div><div class="kpi-icon" style="background:var(--amber-50);color:var(--amber-600);"></div></div>
+              <div class="kpi-value" id="kpiTemp">--</div>
+              <div class="kpi-meta"><span class="kpi-trend neutral" id="kpiTempTrend">No data</span><span class="kpi-subtitle">&deg;Celsius</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-header"><div class="kpi-label">Soil Health Score</div><div class="kpi-icon" style="background:var(--blue-50);color:var(--blue-600);"></div></div>
+              <div class="kpi-value" id="kpiSoilHealth">--</div>
+              <div class="kpi-meta"><span class="kpi-trend neutral" id="kpiSoilTrend">No data</span><span class="kpi-subtitle">out of 100</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-header"><div class="kpi-label">Rainfall</div><div class="kpi-icon" style="background:var(--blue-50);color:var(--blue-600);"></div></div>
+              <div class="kpi-value" id="kpiRain">--</div>
+              <div class="kpi-meta"><span class="kpi-trend neutral" id="kpiRainTrend">No data</span><span class="kpi-subtitle">mm/hour</span></div>
+            </div>
+          </div>
+
+          <!-- Live Mandi Ticker -->
+          <div class="market-ticker" id="MandiTicker" style="display:none;">
+            <div class="ticker-track" id="tickerTrack">
+              <span class="ticker-item"><span class="ticker-commodity">Loading...</span></span>
+            </div>
+          </div>
+
+          <!-- Modules Grid: Weather + Soil -->
+          <div class="modules-grid" style="margin-bottom:var(--space-lg);">
+            <div class="module" id="weather-section">
+              <div class="module-header">
+                <div class="module-title">Current Weather</div>
+                <div class="module-badge live"><span class="live-dot"></span>Live</div>
+              </div>
+              <div class="module-content">
+                <div id="weatherContent" class="empty-state">
+                  <div class="empty-state-icon"></div>
+                  <div class="empty-state-text">No weather data</div>
+                  <div class="empty-state-subtext">Select a district above</div>
+                </div>
+              </div>
+            </div>
+            <div class="module" id="soil-section">
+              <div class="module-header">
+                <div class="module-title"> Soil Analysis</div>
+                <div class="module-badge blue">ISRIC</div>
+              </div>
+              <div class="module-content">
+                <div id="soilContent" class="empty-state">
+                  <div class="empty-state-icon"></div>
+                  <div class="empty-state-text">No soil data</div>
+                  <div class="empty-state-subtext">Select a district above</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Forecast -->
+          <div class="module" id="forecast-section" style="margin-bottom:var(--space-lg);">
+            <div class="module-header">
+              <div class="module-title"> 5-Day Weather Forecast</div>
+              <div class="module-badge blue">Global Weather Service</div>
+            </div>
+            <div class="module-content">
+              <div id="forecastContent" class="empty-state">
+                <div class="empty-state-icon"></div>
+                <div class="empty-state-text">No forecast data</div>
+                <div class="empty-state-subtext">Select a district above</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mandi Price Preview -->
+          <div class="module" id="market-section" style="margin-bottom:var(--space-lg);">
+            <div class="module-header">
+              <div class="module-title"> Mandi Price Preview</div>
+              <div class="module-badge live"><span class="live-dot"></span>data.gov.in</div>
+            </div>
+            <div class="module-content">
+              <div id="dashMandiContent" class="empty-state">
+                <div class="empty-state-icon"></div>
+                <div class="empty-state-text">Loading Mandi prices...</div>
+                <div class="empty-state-subtext">Fetching from data.gov.in API</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Yield Prediction Preview (Restored) -->
+          <div class="module" id="dashboard-yield-section">
+            <div class="module-header">
+              <div class="module-title"> Regional Yield Predictions</div>
+              <div class="module-badge green">AI Forecast</div>
+            </div>
+            <div class="module-content">
+              <table class="price-table">
+                <thead>
+                  <tr>
+                    <th>Crop Variant</th>
+                    <th>Cycle</th>
+                    <th>Predicted Yield</th>
+                    <th>Confidence</th>
+                  </tr>
+                </thead>
+                <tbody id="dashYieldTableBody">
+                  <tr>
+                    <td colspan="4" style="text-align:center; padding:40px;">
+                      <div class="empty-state">
+                        <div class="empty-state-text">Awaiting District Selection</div>
+                        <div class="empty-state-subtext">Yield predictions load automatically when a district is selected</div>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+
+
+        </div><!-- /dashboardContent -->
+      </div>
+    </div>
+
+    <!--  PAGE 3: MARKET INTELLIGENCE  -->
+    <div class="page-container" id="market">
+      <div class="page-layout">
+
+        <!-- Market Sidebar -->
+        <aside class="page-sidebar">
+          <div class="district-selector">
+            <label class="input-label"> District Filter</label>
+            <select class="select-input" id="marketDistrictSelect" onchange="onMarketDistrictChange()">
+              <option value="">All Punjab</option>
+              <option value="Amritsar">Amritsar</option>
+              <option value="Ludhiana">Ludhiana</option>
+              <option value="Jalandhar">Jalandhar</option>
+              <option value="Patiala">Patiala</option>
+              <option value="Bathinda">Bathinda</option>
+              <option value="Ferozepur">Ferozepur</option>
+              <option value="Mohali">Mohali</option>
+              <option value="Gurdaspur">Gurdaspur</option>
+            </select>
+          </div>
+          <div class="sidebar-nav-section">
+            <div class="sidebar-nav-label">Market Modules</div>
+            <button class="sidebar-nav-item active" onclick="showMarketSection('MandiPrices')" id="mNavPrices">
+              <span class="nav-icon"></span>Live Mandi Prices
+            </button>
+            <button class="sidebar-nav-item" onclick="showMarketSection('marketTrends')" id="mNavTrends">
+              <span class="nav-icon"></span>Price Trends
+            </button>
+            <button class="sidebar-nav-item" onclick="showMarketSection('availability')" id="mNavAvail">
+              <span class="nav-icon"></span>Availability
+            </button>
+          </div>
+          <div class="sidebar-divider"></div>
+          <div class="sidebar-nav-label">Market Stats</div>
+          <div class="kpi-mini"><span class="kpi-mini-label">Records</span><span class="kpi-mini-value" id="MandiRecordCount">--</span></div>
+          <div class="kpi-mini"><span class="kpi-mini-label">Commodities</span><span class="kpi-mini-value" id="MandiCommodityCount">--</span></div>
+          <div class="kpi-mini"><span class="kpi-mini-label">Markets</span><span class="kpi-mini-value" id="MandiMarketCount">--</span></div>
+          <div class="kpi-mini"><span class="kpi-mini-label">Avg Price</span><span class="kpi-mini-value" id="MandiAvgPrice">--</span></div>
+          <div class="sidebar-divider"></div>
+          <button class="btn btn-primary btn-sm" style="width:100%" onclick="loadMandiPrices()"> Refresh Prices</button>
+        </aside>
+
+        <!-- Market Content -->
+        <div class="page-content">
+          <div class="section-header">
+            <div>
+              <div class="section-title">Market Intelligence</div>
+              <div class="section-subtitle">Live Mandi prices, trends & market analytics from Punjab markets</div>
+            </div>
+            <div class="flex-row">
+              <div class="live-dot"></div>
+              <span class="text-muted" id="MandiLastUpdate">Not loaded</span>
+            </div>
+          </div>
+
+          <!-- Mandi Prices Section -->
+          <div id="section-MandiPrices">
+            <div class="module" style="margin-bottom:var(--space-lg);">
+              <div class="module-header">
+                <div class="module-title"> Live Mandi Prices</div>
+                <div class="module-badge live"><span class="live-dot"></span>data.gov.in</div>
+              </div>
+              <div class="filter-bar" style="margin-bottom:var(--space-md);">
+                <input type="text" class="search-input-sm" id="MandiSearch" placeholder="Search commodity..." oninput="filterMandiTable()">
+                <button class="filter-chip active" onclick="filterByState('all',this)">All</button>
+                <button class="filter-chip" onclick="filterByCrop('Wheat',this)">Wheat</button>
+                <button class="filter-chip" onclick="filterByCrop('Rice',this)">Rice</button>
+                <button class="filter-chip" onclick="filterByCrop('Maize',this)">Maize</button>
+                <button class="filter-chip" onclick="filterByCrop('Cotton',this)">Cotton</button>
+                <button class="filter-chip" onclick="filterByCrop('Potato',this)">Potato</button>
+                <button class="filter-chip" onclick="filterByCrop('Onion',this)">Onion</button>
+              </div>
+              <div class="module-content">
+                <div id="MandiTableContent">
+                  <div class="loading"><div class="spinner"></div>Loading Mandi prices from data.gov.in...</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Market Trends Section -->
+          <div id="section-marketTrends" style="display:none;">
+            <div class="module" style="margin-bottom:var(--space-lg);">
+              <div class="module-header">
+                <div class="module-title"> Price Trend Analysis</div>
+                <div class="module-badge amber">Real-time</div>
+              </div>
+              <div class="module-content">
+                <div id="trendsContent">
+                  <div class="loading"><div class="spinner"></div>Loading trends...</div>
+                </div>
+              </div>
+            </div>
+            <div class="module">
+              <div class="module-header">
+                <div class="module-title"> Price Distribution</div>
+                <div class="module-badge blue">Chart</div>
+              </div>
+              <div class="chart-wrap-lg"><canvas id="trendChart"></canvas></div>
+            </div>
+          </div>
+
+          <!-- Availability Section -->
+          <div id="section-availability" style="display:none;">
+            <div class="module" style="margin-bottom:var(--space-lg);">
+              <div class="module-header">
+                <div class="module-title"> Commodity Availability</div>
+                <div class="module-badge">Punjab Mandis</div>
+              </div>
+              <div class="module-content">
+                <div id="availabilityContent">
+                  <div class="loading"><div class="spinner"></div>Loading...</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div><!-- /market content -->
+      </div>
+    </div>
+
+    <!--  PAGE 4: ANALYTICS  -->
+    <div class="page-container" id="analytics">
+      <div class="page-layout">
+
+        <!-- Analytics Sidebar -->
+        <aside class="page-sidebar">
+          <div class="sidebar-nav-section">
+            <div class="sidebar-nav-label">Analytics Modules</div>
+            <button class="sidebar-nav-item active" onclick="showAnalyticsSection('overview')" id="aNoverview">
+              <span class="nav-icon"></span>Overview
+            </button>
+            <button class="sidebar-nav-item" onclick="showAnalyticsSection('weather')" id="aNweather">
+              <span class="nav-icon"></span>Weather Analytics
+            </button>
+            <button class="sidebar-nav-item" onclick="showAnalyticsSection('soil')" id="aNsoil">
+              <span class="nav-icon"></span>Soil Analytics
+            </button>
+            <button class="sidebar-nav-item" onclick="showAnalyticsSection('prices')" id="aNprices">
+              <span class="nav-icon"></span>Price Analytics
+            </button>
+            <button class="sidebar-nav-item" onclick="showAnalyticsSection('yield')" id="aNyield">
+              <span class="nav-icon"></span>Yield Analytics
+            </button>
+            <button class="sidebar-nav-item" onclick="showAnalyticsSection('comparison')" id="aNcomparison">
+              <span class="nav-icon"></span>Comparison
+            </button>
+            <button class="sidebar-nav-item" onclick="showAnalyticsSection('cropCalendar')" id="aNcropCalendar">
+              <span class="nav-icon"></span>Crop Calendar
+            </button>
+          </div>
+          <div class="sidebar-divider"></div>
+          <div class="sidebar-nav-label">Data Sources</div>
+          <div class="kpi-mini"><span class="kpi-mini-label">Weather API</span><span class="kpi-mini-value" id="analWeatherSrc">--</span></div>
+          <div class="kpi-mini"><span class="kpi-mini-label">Soil API</span><span class="kpi-mini-value" id="analSoilSrc">--</span></div>
+          <div class="kpi-mini"><span class="kpi-mini-label">Mandi API</span><span class="kpi-mini-value" id="analMandiSrc">--</span></div>
+          <div class="sidebar-divider"></div>
+          <button class="btn btn-primary btn-sm" style="width:100%;margin-bottom:var(--space-sm)" onclick="refreshAnalytics()"> Refresh All</button>
+          <button class="btn btn-secondary btn-sm" style="width:100%" onclick="exportAnalyticsData()"> Export Data</button>
+        </aside>
+
+        <!-- Analytics Content -->
+        <div class="page-content analytics-page">
+          <div class="section-header">
+            <div>
+              <div class="section-title">Data Analytics</div>
+              <div class="section-subtitle" id="analyticsDist">Interactive analysis dashboard  select a district in Dashboard first</div>
+            </div>
+            <div class="flex-row">
+              <div class="live-dot"></div>
+              <span class="text-muted" id="analyticsTimestamp">--</span>
+            </div>
+          </div>
+
+          <!-- Overview Section -->
+          <div id="analyticsSection-overview">
+            <div class="stat-row" id="analyticsStatRow">
+              <div class="stat-box"><div class="stat-value" id="aStat1">--</div><div class="stat-label">Temperature (C)</div></div>
+              <div class="stat-box"><div class="stat-value" id="aStat2">--</div><div class="stat-label">Humidity (%)</div></div>
+              <div class="stat-box"><div class="stat-value" id="aStat3">--</div><div class="stat-label">Soil pH</div></div>
+              <div class="stat-box"><div class="stat-value" id="aStat4">--</div><div class="stat-label">Nitrogen g/kg</div></div>
+            </div>
+            <div class="chart-grid">
+              <div class="chart-card">
+                <div class="chart-title">24-Hour Weather Trend</div>
+                <div class="chart-subtitle">Near-term hourly temperature outlook</div>
+                <div class="chart-wrap"><canvas id="tempForecastChart"></canvas></div>
+              </div>
+              <div class="chart-card">
+                <div class="chart-title"> Mandi Price Distribution</div>
+                <div class="chart-subtitle">Price spread for key regional commodities</div>
+                <div class="chart-wrap"><canvas id="priceDistributionChart"></canvas></div>
+              </div>
+              <div class="chart-card">
+                <div class="chart-title"> Soil Composition</div>
+                <div class="chart-subtitle">Clay, sand, silt %ages from ISRIC</div>
+                <div class="chart-wrap"><canvas id="soilCompositionChart"></canvas></div>
+              </div>
+              <div class="chart-card">
+                <div class="chart-title"> Yield Factor Analysis</div>
+                <div class="chart-subtitle">Model scoring factors contribution</div>
+                <div class="chart-wrap"><canvas id="yieldFactorChart"></canvas></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Weather Section -->
+          <div id="analyticsSection-weather" style="display:none;">
+            <div class="chart-grid">
+              <div class="chart-card full">
+                <div class="chart-title">Complete Weather Profile</div>
+                <div class="chart-subtitle">Temperature, humidity & wind speed for the forecast period</div>
+                <div class="chart-wrap-lg"><canvas id="fullWeatherChart"></canvas></div>
+              </div>
+              <div class="chart-card">
+                <div class="chart-title"> Humidity Analysis</div>
+                <div class="chart-subtitle">Relative humidity trend</div>
+                <div class="chart-wrap"><canvas id="humidityChart"></canvas></div>
+              </div>
+              <div class="chart-card">
+                <div class="chart-title"> Wind Speed</div>
+                <div class="chart-subtitle">Wind conditions forecast</div>
+                <div class="chart-wrap"><canvas id="windChart"></canvas></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Soil Section -->
+          <div id="analyticsSection-soil" style="display:none;">
+            <div class="chart-grid">
+              <div class="chart-card">
+                <div class="chart-title"> Soil Parameters Radar</div>
+                <div class="chart-subtitle">Normalized soil health indicators</div>
+                <div class="radar-wrap"><canvas id="soilRadarChart"></canvas></div>
+              </div>
+              <div class="chart-card">
+                <div class="chart-title"> District Soil Comparison</div>
+                <div class="chart-subtitle">Nitrogen levels across Punjab districts</div>
+                <div class="chart-wrap"><canvas id="districtSoilChart"></canvas></div>
+              </div>
+              <div class="chart-card full">
+                <div class="chart-title"> Soil Parameter Details</div>
+                <div class="chart-subtitle">All soil properties with optimal ranges</div>
+                <div id="soilDetailTable"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Prices Section -->
+          <div id="analyticsSection-prices" style="display:none;">
+            <div class="chart-grid">
+              <div class="chart-card full">
+                <div class="chart-title"> Top Commodity Prices  Punjab Mandis</div>
+                <div class="chart-subtitle">Min / Modal / Max prices in /quintal from data.gov.in</div>
+                <div class="chart-wrap-lg"><canvas id="commodityPriceChart"></canvas></div>
+              </div>
+              <div class="chart-card">
+                <div class="chart-title"> Market Distribution</div>
+                <div class="chart-subtitle">Price distribution by commodity</div>
+                <div class="chart-wrap"><canvas id="priceDistChart"></canvas></div>
+              </div>
+              <div class="chart-card">
+                <div class="chart-title"> Market Comparison</div>
+                <div class="chart-subtitle">Price variation across markets</div>
+                <div class="chart-wrap"><canvas id="marketCompChart"></canvas></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Yield Section -->
+          <div id="analyticsSection-yield" style="display:none;">
+            <div class="chart-grid">
+              <div class="chart-card">
+                <div class="chart-title"> Yield Prediction Breakdown</div>
+                <div class="chart-subtitle">Factor contributions to yield estimate</div>
+                <div class="chart-wrap"><canvas id="yieldBreakdownChart"></canvas></div>
+              </div>
+              <div class="chart-card">
+                <div class="chart-title"> District Yield Comparison</div>
+                <div class="chart-subtitle">Estimated yield vs district average</div>
+                <div class="chart-wrap"><canvas id="districtYieldChart"></canvas></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Comparison Section -->
+          <div id="analyticsSection-comparison" style="display:none;">
+            <div class="chart-grid">
+              <div class="chart-card full">
+                <div class="chart-title"> Multi-District Comparison</div>
+                <div class="chart-subtitle">Comparing key indicators across all Punjab districts</div>
+                <div class="chart-wrap-lg"><canvas id="multiDistrictChart"></canvas></div>
+              </div>
+              <div class="chart-card full">
+                <div class="chart-title"> Full Data Export Table</div>
+                <div class="chart-subtitle">All collected data from APIs</div>
+                <div id="fullDataTable"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Crop Calendar Section Moved Here -->
+          <div id="analyticsSection-cropCalendar" style="display:none;">
+            <div class="module">
+              <div class="module-header">
+                <div class="module-title"> Punjab Crop Calendar</div>
+                <div class="module-badge green">Seasonal Guide</div>
+              </div>
+              <div class="module-content" id="cropCalendarContent"></div>
+            </div>
+          </div>
+
+        </div><!-- /analytics content -->
+      </div>
+    </div>
+
+    <!--  PAGE 5: DISEASE DETECTION  -->
+    <div class="page-container" id="detect">
+      <div class="page-layout">
+
+        <!-- Disease Detection Sidebar -->
+        <aside class="page-sidebar">
+          <div class="sidebar-nav-section">
+            <div class="sidebar-nav-label">Detection Modules</div>
+            <button class="sidebar-nav-item active" onclick="showDetectSection('upload')" id="dNavUpload">
+              <span class="nav-icon"></span>Upload & Detect
+            </button>
+            <button class="sidebar-nav-item" onclick="showDetectSection('history')" id="dNavHistory">
+              <span class="nav-icon"></span>Detection History
+              <span class="nav-badge green" id="historyBadge">0</span>
+            </button>
+            <button class="sidebar-nav-item" onclick="showDetectSection('encyclopedia')" id="dNavEncy">
+              <span class="nav-icon"></span>Disease Encyclopedia
+            </button>
+          </div>
+          <div class="sidebar-divider"></div>
+          <div class="sidebar-nav-label">Quick Stats</div>
+          <div class="kpi-mini"><span class="kpi-mini-label">Model</span><span class="kpi-mini-value" style="color:var(--green-600)">CNN Engine</span></div>
+          <div class="kpi-mini"><span class="kpi-mini-label">Classes</span><span class="kpi-mini-value">38</span></div>
+          <div class="kpi-mini"><span class="kpi-mini-label">Crops</span><span class="kpi-mini-value">8</span></div>
+          <div class="kpi-mini"><span class="kpi-mini-label">Scans Today</span><span class="kpi-mini-value" id="scansTodayCount">0</span></div>
+          <div class="sidebar-divider"></div>
+          <div class="sidebar-nav-label">Supported Crops</div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;padding:4px 0;">
+            <span class="filter-chip active" style="font-size:10px;padding:2px 8px;"> Apple</span>
+            <span class="filter-chip active" style="font-size:10px;padding:2px 8px;"> Corn</span>
+            <span class="filter-chip active" style="font-size:10px;padding:2px 8px;"> Grape</span>
+            <span class="filter-chip active" style="font-size:10px;padding:2px 8px;"> Peach</span>
+            <span class="filter-chip active" style="font-size:10px;padding:2px 8px;"> Pepper</span>
+            <span class="filter-chip active" style="font-size:10px;padding:2px 8px;"> Potato</span>
+            <span class="filter-chip active" style="font-size:10px;padding:2px 8px;"> Strawberry</span>
+            <span class="filter-chip active" style="font-size:10px;padding:2px 8px;"> Tomato</span>
+          </div>
+        </aside>
+
+        <!-- Disease Detection Content -->
+        <div class="page-content">
+          <div class="section-header">
+            <div>
+              <div class="section-subtitle">High-performance MobileNetV2 architecture trained on 38 specific crop-disease classes</div>
+            </div>
+            <div class="flex-row">
+              <div class="live-dot"></div>
+              <span class="text-muted">Production CNN Model  Accuracy: 96.3%  Latency: ~120ms</span>
+            </div>
+          </div>
+
+          <!-- Upload & Detect Section -->
+          <div id="detectSection-upload">
+
+            <div class="detect-grid">
+              <!-- Upload Card -->
+              <div class="module">
+                <div class="module-header">
+                  <div class="module-title"> Upload Leaf Image</div>
+                  <div class="module-badge green">CNN Engine</div>
+                </div>
+                <div class="module-content">
+                  <div class="upload-area" id="uploadArea" onclick="document.getElementById('imageFileInput').click()" ondragover="handleDragOver(event)" ondrop="handleDrop(event)">
+                    <div class="upload-icon"></div>
+                    <div class="upload-title">Drop leaf image here or click to browse</div>
+                    <div class="upload-subtitle">Supports JPG, PNG, WEBP  Max 10MB</div>
+                    <div class="upload-hint">Best results: clear, well-lit leaf photos against plain background</div>
+                  </div>
+                  <input type="file" id="imageFileInput" accept="image/*" style="display:none" onchange="handleImageSelect(event)"/>
+
+                  <div id="imagePreviewArea" style="display:none;margin-top:var(--space-md);">
+                    <img id="previewImg" style="width:100%;max-height:300px;object-fit:contain;border-radius:var(--radius-lg);border:2px solid var(--border);background:#f9f9f9;" alt="Preview"/>
+                    <div style="display:flex;gap:var(--space-sm);margin-top:var(--space-md);">
+                      <button class="btn btn-primary" style="flex:1" onclick="runDetection()"> Detect Disease</button>
+                      <button class="btn btn-secondary btn-sm" onclick="clearImage()"> Clear</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Result Card -->
+              <div class="module">
+                <div class="module-header">
+                  <div class="module-title"> Detection Result</div>
+                  <div class="module-badge" id="resultBadge" style="background:var(--bg-secondary);color:var(--text-tertiary)">Awaiting Image</div>
+                </div>
+                <div class="module-content" id="detectionResult">
+                  <div class="empty-state">
+                    <div class="empty-state-icon"></div>
+                    <div class="empty-state-text">No Analysis Yet</div>
+                    <div class="empty-state-subtext">Upload a leaf image and click "Detect Disease" to start Diagnostic analysis</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+
+            <!-- Top Predictions Bar -->
+            <div class="module" id="topPredictionsModule" style="display:none;margin-top:var(--space-lg);">
+              <div class="module-header">
+                <div class="module-title"> Top 5 Predictions (Confidence)</div>
+                <div class="module-badge blue">Probability Distribution</div>
+              </div>
+              <div class="module-content" id="topPredictionsContent"></div>
+            </div>
+
+            <!-- Disease Management Module -->
+            <div class="module" id="treatmentModule" style="display:none;margin-top:var(--space-lg);">
+              <div class="module-header">
+                <div class="module-title" id="main_advisory_title"> Expert Management Strategy</div>
+                <div class="module-badge green">Professional System</div>
+              </div>
+              <div class="module-content">
+                <div id="treatmentContent">
+                    <!-- Section 1: Disease Summary -->
+                    <div class="advisory-section">
+                      <div class="advisory-section-title"><span id="title_summary"> Disease Summary & Identification</span></div>
+                      <div class="advisory-section-content" id="res_id_summary"></div>
+                    </div>
+  
+                    <!-- Section 2: About -->
+                    <div class="advisory-section">
+                      <div class="advisory-section-title"><span id="title_about"> About the Disease</span></div>
+                      <div class="advisory-section-content" id="res_about"></div>
+                    </div>
+  
+                    <!-- Section 3: Reason -->
+                    <div class="advisory-section">
+                      <div class="advisory-section-title"><span id="title_reason"> What would be the reason?</span></div>
+                      <div class="advisory-section-content" id="res_reason"></div>
+                    </div>
+
+                  <!-- Section 4: Management -->
+                  <div class="advisory-section">
+                    <div class="advisory-section-title"><span id="title_management">Management Advice</span></div>
+                    <div class="advisory-section-content" id="res_management"></div>
+                  </div>
+
+                  <!-- Section 5: Treatment -->
+                  <div class="advisory-section">
+                    <div class="advisory-section-title"><span id="title_treatment">Fertilizer & Treatment Recommendation</span></div>
+                    <div class="advisory-section-content" id="res_treatment"></div>
+                  </div>
+
+                  <!-- Section 6: Note -->
+                  <div class="advisory-section">
+                    <div class="advisory-section-title notranslate"><span id="title_note">Important Note</span></div>
+                    <div class="advisory-section-content" id="res_note"></div>
+                  </div>
+
+                  <!-- Section 7: Wiki Link -->
+                  <div class="advisory-section">
+                    <div class="advisory-section-title notranslate"><span id="title_more">Know More</span></div>
+                    <div class="advisory-section-content" id="res_wiki_link"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Detection History Section -->
+          <div id="detectSection-history" style="display:none;">
+            <div class="module">
+              <div class="module-header">
+                <div class="module-title"> Detection History</div>
+                <div style="display:flex;gap:var(--space-sm);">
+                  <div class="module-badge green" id="histCount">0 scans</div>
+                  <button class="btn btn-secondary btn-sm" onclick="clearHistory()">Clear All</button>
+                </div>
+              </div>
+              <div class="module-content" id="historyContent">
+                <div class="empty-state"><div class="empty-state-icon"></div><div class="empty-state-text">No History Yet</div><div class="empty-state-subtext">Your detection results will appear here</div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Disease Encyclopedia Section -->
+          <div id="detectSection-encyclopedia" style="display:none;">
+            <div class="module">
+              <div class="module-header">
+                <div class="module-title"> Disease Encyclopedia</div>
+                <div class="module-badge blue">38 Diseases &middot; 8 Crops</div>
+              </div>
+              <div class="module-content">
+                <div style="display:flex;gap:var(--space-sm);margin-bottom:var(--space-lg);flex-wrap:wrap;">
+                  <button class="filter-chip active" onclick="filterEncyclopedia('all',this)">All</button>
+                  <button class="filter-chip" onclick="filterEncyclopedia('Tomato',this)"> Tomato</button>
+                  <button class="filter-chip" onclick="filterEncyclopedia('Potato',this)"> Potato</button>
+                  <button class="filter-chip" onclick="filterEncyclopedia('Corn',this)"> Corn</button>
+                  <button class="filter-chip" onclick="filterEncyclopedia('Apple',this)"> Apple</button>
+                  <button class="filter-chip" onclick="filterEncyclopedia('Grape',this)"> Grape</button>
+                  <button class="filter-chip" onclick="filterEncyclopedia('healthy',this)"> Healthy</button>
+                </div>
+                <div id="encyclopediaGrid" class="disease-grid"></div>
+              </div>
+            </div>
+          </div>
+
+
+        </div><!-- /detect content -->
+      </div>
+    </div>
+
+    <!--  YIELD ENGINE PAGE  -->
+    <div class="page-container" id="yield">
+      <div class="page-layout">
+        <aside class="page-sidebar">
+          <div class="sidebar-nav-section">
+            <div class="sidebar-nav-label">Yield Inputs</div>
+            <div class="district-selector">
+              <label class="input-label">District</label>
+              <select class="select-input" id="yieldDistrictSelect" onchange="onYieldDistrictChange()">
+                <option value="">Select District...</option>
+                <option>Amritsar</option><option selected>Ludhiana</option><option>Jalandhar</option>
+                <option>Patiala</option><option>Bathinda</option><option>Ferozepur</option>
+                <option>Mohali</option><option>Gurdaspur</option>
+              </select>
+            </div>
+            <div class="district-selector">
+              <label class="input-label">Crop</label>
+              <select class="select-input" id="yieldCropSelect">
+                <option>Wheat</option><option>Rice</option><option>Maize</option>
+                <option>Cotton</option><option>Sugarcane</option><option>Barley</option>
+                <option>Bajra</option><option>Potato</option><option>Mustard</option>
+                <option>Groundnut</option><option>Sunflower</option><option>Soybean</option>
+                <option>Gram</option><option>Moong</option><option>Masoor</option>
+              </select>
+            </div>
+            <div class="district-selector">
+              <label class="input-label">Season</label>
+              <select class="select-input" id="yieldSeasonSelect">
+                <option value="Rabi">Rabi</option>
+                <option value="Kharif">Kharif</option>
+                <option value="Zaid">Zaid</option>
+              </select>
+            </div>
+            <div class="district-selector">
+              <label class="input-label">Farm Area (Hectares)</label>
+              <input type="number" class="select-input" id="yieldAreaInput" value="1.0" min="0.1" step="0.1" style="width:100%;">
+            </div>
+            <div class="sidebar-nav-label">Crop Cycle</div>
+            <div style="font-size:13px;color:var(--text-secondary);padding:0 8px;margin-bottom:12px;">Active Cycle: 2026</div>
+            <button class="btn btn-primary" style="width:100%;margin-bottom:8px;" onclick="runYieldPrediction()"> Predict Yield</button>
+            <button class="btn btn-secondary" style="width:100%;" onclick="navigateTo('soil')"> View Soil Analysis</button>
+          </div>
+          <div class="sidebar-divider"></div>
+          <div class="sidebar-nav-label">Last Result</div>
+          <div class="kpi-mini"><span class="kpi-mini-label">Baseline</span><span class="kpi-mini-value" id="yieldSideBaseline">--</span></div>
+          <div class="kpi-mini"><span class="kpi-mini-label">Health </span><span class="kpi-mini-value" id="yieldSideHealth">--</span></div>
+          <div class="kpi-mini"><span class="kpi-mini-label">Final Yield</span><span class="kpi-mini-value" id="yieldSideFinal">--</span></div>
+        </aside>
+
+        <div class="page-content">
+          <div class="section-header">
+            <div>
+              <div class="section-title"> Crop-Specific Yield Engine</div>
+              <div class="section-subtitle">XGBoost Regional Baseline (R=0.99)  LSTM Health Index (R=0.90)</div>
+            </div>
+            <div class="module-badge green">Deterministic Engine</div>
+          </div>
+
+          <!-- Formula Card -->
+          <div style="background:linear-gradient(135deg,#0f1f0a,#1a3a0e);border-radius:16px;padding:24px 32px;margin-bottom:24px;color:white;text-align:center;">
+            <div style="font-size:10px;font-family:'JetBrains Mono',monospace;color:#4ade80;text-transform:uppercase;letter-spacing:2px;margin-bottom:12px;">AgriNet Pro v4.0 Dual-Model Formula</div>
+            <div style="font-size:20px;font-weight:700;font-family:'JetBrains Mono',monospace;color:#00ff88;margin-bottom:8px;">Final Yield = Regional Baseline  Health Index</div>
+            <div style="font-size:12px;color:#86efac;">XGBoost (Crop + District + Season + Area)  LSTM (live weather + soil sequence)</div>
+          </div>
+
+          <!-- Result Cards row -->
+          <div style="display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:12px;align-items:center;margin-bottom:24px;" id="yieldResultRow">
+            <div class="module" style="text-align:center;padding:20px;">
+              <div style="font-size:10px;color:var(--text-tertiary);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;"> Regional Baseline</div>
+              <div style="font-size:28px;font-weight:800;font-family:'JetBrains Mono',monospace;" id="yieldBaselineVal"><span style="font-size:16px;color:var(--text-tertiary);">computing...</span></div>
+              <div style="font-size:11px;color:var(--text-quaternary);">kg / ha</div>
+              <div style="font-size:10px;color:var(--text-tertiary);margin-top:6px;font-family:'JetBrains Mono',monospace;" id="yieldBaselineModelLbl">XGBoost (R=0.99)</div>
+            </div>
+            <div style="font-size:28px;color:var(--text-tertiary);font-weight:300;text-align:center;"></div>
+            <div class="module" style="text-align:center;padding:20px;">
+              <div style="font-size:10px;color:var(--text-tertiary);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Health Index</div>
+              <div style="font-size:28px;font-weight:800;font-family:'JetBrains Mono',monospace;" id="yieldHealthVal">...</div>
+              <div style="font-size:11px;color:var(--text-quaternary);">multiplier</div>
+              <div style="font-size:10px;color:var(--text-tertiary);margin-top:6px;font-family:'JetBrains Mono',monospace;">LSTM (R=0.90)</div>
+            </div>
+            <div style="font-size:28px;color:var(--text-tertiary);font-weight:300;text-align:center;">=</div>
+            <div class="module" style="text-align:center;padding:20px;border-color:var(--green-500);background:var(--green-50);">
+              <div style="font-size:10px;color:var(--green-700);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;"> Final Yield</div>
+              <div style="font-size:28px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--green-700);" id="yieldFinalVal">...</div>
+              <div style="font-size:11px;color:var(--text-quaternary);">kg / ha</div>
+              <div style="font-size:10px;color:var(--text-tertiary);margin-top:6px;font-family:'JetBrains Mono',monospace;" id="yieldFormulaLbl"></div>
+            </div>
+          </div>
+
+          <!-- Detail + Advisory modules -->
+          <div class="module" id="yieldDetailModule" style="display:none;">
+            <div class="module-header">
+              <div class="module-title"> Prediction Details</div>
+              <div class="module-badge blue" id="yieldModelBadgeLbl">Model</div>
+            </div>
+            <div id="yieldDetailContent"></div>
+          </div>
+
+<!-- Removed AI Crop & Fertilizer Recommendations per request -->
+
+          <div class="module" id="yieldWeatherModule" style="display:none;">
+            <div class="module-header"><div class="module-title">Weather Factors Used in LSTM</div><div class="module-badge green">Live</div></div>
+            <div id="yieldWeatherContent"></div>
+          </div>
+
+        </div><!-- /yield content -->
+      </div>
+    </div><!-- /yield page -->
+
+    <!-- ------------------ SOIL ANALYSIS PAGE ------------------ -->
+    <div class="page-container" id="soil">
+      <div class="page-layout">
+        <aside class="page-sidebar">
+          <div class="sidebar-nav-section">
+            <div class="sidebar-nav-label">Soil Location</div>
+            <div class="district-selector">
+              <label class="input-label">District</label>
+              <select class="select-input" id="soilDistrictSelect" onchange="onSoilDistrictChange()">
+                <option value="">Select District...</option>
+                <option value="Amritsar">Amritsar</option><option value="Ludhiana" selected>Ludhiana</option><option value="Jalandhar">Jalandhar</option>
+                <option value="Patiala">Patiala</option><option value="Bathinda">Bathinda</option><option value="Ferozepur">Ferozepur</option>
+                <option value="Mohali">Mohali</option><option value="Gurdaspur">Gurdaspur</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" style="width:100%;margin-bottom:8px;" onclick="runSoilAnalysis()"> Analyse Soil</button>
+            <button class="btn btn-secondary" style="width:100%;" onclick="navigateTo('yield')"> Go to Yield Engine</button>
+          </div>
+          <div class="sidebar-divider"></div>
+          <div class="sidebar-nav-label">Soil Health</div>
+          <div class="kpi-mini"><span class="kpi-mini-label">pH</span><span class="kpi-mini-value" id="soilSidePH">--</span></div>
+          <div class="kpi-mini"><span class="kpi-mini-label">Nitrogen g/kg</span><span class="kpi-mini-value" id="soilSideN">--</span></div>
+          <div class="kpi-mini"><span class="kpi-mini-label">SOC dg/kg</span><span class="kpi-mini-value" id="soilSideSOC">--</span></div>
+          <div class="kpi-mini"><span class="kpi-mini-label">Clay %</span><span class="kpi-mini-value" id="soilSideClay">--</span></div>
+          <div class="sidebar-divider"></div>
+          <div style="font-size:11px;color:var(--text-tertiary);padding:4px 8px;" id="soilSideSource">Source: ISRIC SoilGrids v2.0</div>
+        </aside>
+
+        <div class="page-content">
+          <div class="section-header">
+            <div>
+              <div class="section-title"> Soil Analysis Module</div>
+              <div class="section-subtitle">Live ISRIC SoilGrids data  composition, health indicators & improvement recommendations</div>
+            </div>
+            <div class="module-badge blue" id="soilSourceBadge">ISRIC SoilGrids</div>
+          </div>
+
+          <!-- Soil Texture Composition bar -->
+          <div class="module">
+            <div class="module-header"><div class="module-title"> Soil Texture Composition</div></div>
+            <div id="soilCompositionBar">
+              <div class="empty-state"><div class="empty-state-icon" style="font-size:32px;"></div><div class="empty-state-text">No soil data</div><div class="empty-state-subtext">Select a district and click Analyse Soil</div></div>
+            </div>
+          </div>
+
+          <!-- Gauge Grid -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:24px;" id="soilGaugeGrid">
+            <div class="module" style="text-align:center;padding:16px;">
+              <div style="font-size:10px;color:var(--text-tertiary);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">pH Level</div>
+              <div style="font-size:26px;font-weight:800;font-family:'JetBrains Mono',monospace;" id="gaugePHVal">--</div>
+              <div style="height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin:8px 0;"><div id="gaugePHBar" style="height:100%;border-radius:4px;background:var(--green-500);width:0%;transition:width 1s ease;"></div></div>
+              <div style="font-size:10px;color:var(--text-quaternary);">Optimal: 6.5 - 7.5</div>
+            </div>
+            <div class="module" style="text-align:center;padding:16px;">
+              <div style="font-size:10px;color:var(--text-tertiary);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Nitrogen g/kg</div>
+              <div style="font-size:26px;font-weight:800;font-family:'JetBrains Mono',monospace;" id="gaugeNVal">--</div>
+              <div style="height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin:8px 0;"><div id="gaugeNBar" style="height:100%;border-radius:4px;background:var(--green-500);width:0%;transition:width 1s ease;"></div></div>
+              <div style="font-size:10px;color:var(--text-quaternary);">Optimal: 1.5 - 2.5</div>
+            </div>
+            <div class="module" style="text-align:center;padding:16px;">
+              <div style="font-size:10px;color:var(--text-tertiary);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Org. Carbon dg/kg</div>
+              <div style="font-size:26px;font-weight:800;font-family:'JetBrains Mono',monospace;" id="gaugeSOCVal">--</div>
+              <div style="height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin:8px 0;"><div id="gaugeSOCBar" style="height:100%;border-radius:4px;background:var(--green-500);width:0%;transition:width 1s ease;"></div></div>
+              <div style="font-size:10px;color:var(--text-quaternary);">SOC indicator</div>
+            </div>
+            <div class="module" style="text-align:center;padding:16px;">
+              <div style="font-size:10px;color:var(--text-tertiary);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Clay %</div>
+              <div style="font-size:26px;font-weight:800;font-family:'JetBrains Mono',monospace;" id="gaugeClayVal">--</div>
+              <div style="height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin:8px 0;"><div id="gaugeClayBar" style="height:100%;border-radius:4px;background:var(--amber-500);width:0%;transition:width 1s ease;"></div></div>
+              <div style="font-size:10px;color:var(--text-quaternary);">Optimal: 20 - 45%</div>
+            </div>
+            <div class="module" style="text-align:center;padding:16px;">
+              <div style="font-size:10px;color:var(--text-tertiary);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Sand %</div>
+              <div style="font-size:26px;font-weight:800;font-family:'JetBrains Mono',monospace;" id="gaugeSandVal">--</div>
+              <div style="height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin:8px 0;"><div id="gaugeSandBar" style="height:100%;border-radius:4px;background:var(--amber-500);width:0%;transition:width 1s ease;"></div></div>
+              <div style="font-size:10px;color:var(--text-quaternary);">Loamy: 3050%</div>
+            </div>
+            <div class="module" style="text-align:center;padding:16px;">
+              <div style="font-size:10px;color:var(--text-tertiary);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Silt %</div>
+              <div style="font-size:26px;font-weight:800;font-family:'JetBrains Mono',monospace;" id="gaugeSiltVal">--</div>
+              <div style="height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin:8px 0;"><div id="gaugeSiltBar" style="height:100%;border-radius:4px;background:var(--green-500);width:0%;transition:width 1s ease;"></div></div>
+              <div style="font-size:10px;color:var(--text-quaternary);">dg/kg</div>
+            </div>
+          </div>
+
+          <!-- Detailed Table -->
+          <div class="module">
+            <div class="module-header">
+              <div class="module-title"> Detailed Soil Properties</div>
+              <button class="btn btn-secondary btn-sm" onclick="runSoilAnalysis()"> Refresh</button>
+            </div>
+            <div id="soilDetailTableNew">
+              <div class="empty-state"><div class="empty-state-icon" style="font-size:32px;"></div><div class="empty-state-text">Awaiting data</div></div>
+            </div>
+          </div>
+
+          <!-- Recommendations -->
+          <div class="module" id="soilRecoModule" style="display:none;">
+            <div class="module-header"><div class="module-title"> Soil Improvement Recommendations</div></div>
+            <div id="soilRecoContent"></div>
+          </div>
+
+        </div><!-- /soil content -->
+      </div>
+    </div><!-- /soil page -->
+
+    <!-- ------------------ CROP RECOMMENDATION PAGE ------------------ -->
+    <div class="page-container" id="cropRec">
+      <div class="page-content">
+        <div class="section-header">
+          <div>
+            <div class="section-title">Crop Recommendation Engine</div>
+            <div class="section-subtitle">ML-powered crop prediction using trained XGBoost model + Gemini AI Advisory</div>
+          </div>
+          <div class="module-badge green">Tournament Model</div>
+        </div>
+
+        <div class="intelligence-layout">
+          <div class="input-pane">
+            <h3 style="margin-bottom:16px; display:flex; align-items:center; gap:8px;">Soil & Weather Inputs</h3>
+            <div class="custom-inputs-group active">
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                <div><label class="input-label">Nitrogen (N)</label><input type="number" class="select-input" id="cropN" value="90" step="1"></div>
+                <div><label class="input-label">Phosphorus (P)</label><input type="number" class="select-input" id="cropP" value="42" step="1"></div>
+                <div><label class="input-label">Potassium (K)</label><input type="number" class="select-input" id="cropK" value="43" step="1"></div>
+                <div><label class="input-label">Temperature (C)</label><input type="number" class="select-input" id="cropTempAvg" value="25" step="0.5"></div>
+                <div><label class="input-label">Humidity (%)</label><input type="number" class="select-input" id="cropHumidity" value="80" step="1"></div>
+                <div><label class="input-label">Soil pH</label><input type="number" class="select-input" id="cropPH" value="6.5" step="0.1"></div>
+                <div><label class="input-label">Rainfall (mm)</label><input type="number" class="select-input" id="cropRainfall" value="200" step="10"></div>
+              </div>
+              <button class="btn btn-primary" style="width:100%;margin-top:16px;" id="cropRecBtn" onclick="runCropRecommendation()">
+                Predict Optimal Crop
+              </button>
+            </div>
+          </div>
+
+          <div class="output-pane" id="cropRecResults">
+            <div class="empty-state">
+              <div class="empty-state-icon"></div>
+              <div class="empty-state-text">Enter soil & weather data</div>
+              <div class="empty-state-subtext">Click "Predict Optimal Crop" to get ML-powered recommendation</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ------------------ FERTILIZER RECOMMENDATION PAGE ------------------ -->
+    <div class="page-container" id="fertRec">
+      <div class="page-content">
+        <div class="section-header">
+          <div>
+            <div class="section-title">Fertilizer Recommendation Engine</div>
+            <div class="section-subtitle">ML-powered NPK dosage prediction using trained model + Gemini AI Advisory</div>
+          </div>
+          <div class="module-badge blue">Tournament Model</div>
+        </div>
+
+        <div class="intelligence-layout">
+          <div class="input-pane">
+            <h3 style="margin-bottom:16px; display:flex; align-items:center; gap:8px;">Nutrient & Target Inputs</h3>
+            <div class="custom-inputs-group active">
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                <div><label class="input-label">Current Nitrogen (kg)</label><input type="number" class="select-input" id="fertN" value="40" step="1"></div>
+                <div><label class="input-label">Current Phosphorus (kg)</label><input type="number" class="select-input" id="fertP" value="20" step="1"></div>
+                <div><label class="input-label">Current Potassium (kg)</label><input type="number" class="select-input" id="fertK" value="15" step="1"></div>
+                <div>
+                  <label class="input-label">Target Crop</label>
+                  <select class="select-input" id="fertCropSelect">
+                    <option value="5" data-name="Wheat">Wheat</option>
+                    <option value="4" data-name="Rice">Rice</option>
+                    <option value="1" data-name="Cotton">Cotton</option>
+                    <option value="0" data-name="Barley">Barley</option>
+                    <option value="2" data-name="Maize">Maize</option>
+                    <option value="3" data-name="Mustard">Mustard</option>
+                  </select>
+                </div>
+                <div><label class="input-label">Target Yield (kg/ha)</label><input type="number" class="select-input" id="fertTargetYield" value="4500" step="100"></div>
+                <div><label class="input-label">Soil pH</label><input type="number" class="select-input" id="fertPH" value="7.0" step="0.1"></div>
+                <div><label class="input-label">Rainfall (mm)</label><input type="number" class="select-input" id="fertRainfall" value="200" step="10"></div>
+                <div><label class="input-label">Application Efficiency</label><input type="number" class="select-input" id="fertEfficiency" value="0.85" step="0.05" min="0" max="1"></div>
+              </div>
+              <button class="btn btn-primary" style="width:100%;margin-top:16px;" id="fertRecBtn" onclick="runFertilizerRecommendation()">
+                Predict Fertilizer Dosage
+              </button>
+            </div>
+          </div>
+
+          <div class="output-pane" id="fertRecResults">
+            <div class="empty-state">
+              <div class="empty-state-icon"></div>
+              <div class="empty-state-text">Enter nutrient & target data</div>
+              <div class="empty-state-subtext">Click "Predict Fertilizer Dosage" to get ML-powered recommendation</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main><!-- /app main -->
+
+<script src="assets/js/main.js"></script>
+    <!-- Google Translate Script (Initialized in Header) -->
+</body>
+</html>
+
+

@@ -1,0 +1,30 @@
+{
+    "project_name": "AgriNet Pro - Punjab Universal Farmer Assistance Engine",
+    "version": "5.1.0",
+    "author": "Ravi Kishore",
+    "crop_model": {
+        "file": "GaussianNB.pkl",
+        "description": "7-feature soil/weather model (N, P, K, Temperature, Humidity, pH, Rainfall)",
+        "source": "Kaggle Crop Recommendation Dataset"
+    },
+    "fertilizer_model": {
+        "file": "final_fert_rec.pkl",
+        "scaler": "tournament_scaler_fert.pkl",
+        "input_features": [
+            "Current_N",
+            "Current_P",
+            "Current_K",
+            "Target_Crop_ID",
+            "Target_Yield",
+            "Soil_pH",
+            "Rainfall",
+            "Application_Efficiency"
+        ],
+        "target_labels": [
+            "Urea_kg",
+            "DAP_kg",
+            "MOP_kg"
+        ],
+        "crop_feature_encoder": "fert_crop_feature_encoder.pkl"
+    }
+}

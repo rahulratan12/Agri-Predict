@@ -1,0 +1,15 @@
+flask
+flask-cors
+requests
+python-dotenv
+joblib
+numpy
+pandas
+torch
+torchvision
+Pillow
+tensorflow
+keras
+groq
+scikit-learn
+xgboost
